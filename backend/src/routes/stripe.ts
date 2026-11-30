@@ -3,6 +3,7 @@ import Stripe from 'stripe';
 import { supabaseAdmin } from '../lib/supabase';
 import { AuthRequest, requireAuth } from '../middleware/auth';
 import { notifyNewPayment } from '../lib/email';
+import { formatStripePrice, planLabel } from '../lib/priceFormat';
 
 const router = Router();
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
@@ -115,11 +116,14 @@ router.post('/webhook', async (req: Request, res: Response): Promise<void> => {
         if (event.type === 'customer.subscription.created' && isActive) {
           try {
             const customer = await stripe.customers.retrieve(customerId) as Stripe.Customer;
-            const priceId = subscription.items.data[0]?.price?.id;
-            const isAnnual = priceId === process.env.STRIPE_PRO_ANNUAL_PRICE_ID;
-            const plan = isAnnual ? 'Annual Pro' : 'Monthly Pro';
-            const amount = isAnnual ? '$59.99/year' : '$5.99/month';
-            await notifyNewPayment(customer.email || 'unknown', plan, amount);
+            // Plan and amount come from the price Stripe actually charged
+            // (list price; coupons and trials are not reflected).
+            const item = subscription.items.data[0];
+            await notifyNewPayment(
+              customer.email || 'unknown',
+              planLabel(item?.price),
+              formatStripePrice(item?.price, item?.quantity ?? 1),
+            );
           } catch { /* best-effort */ }
         }
         break;

@@ -21,6 +21,7 @@ import { showsApi } from '../../lib/api';
 import { tmdbApi } from '../../lib/api';
 import { initIAP, purchasePro, restorePurchases, getProStatus } from '../../lib/iap';
 import { syncEpisodeNotifications } from '../../lib/notifications';
+import { PRO_PRICE_MONTHLY, PRO_PRICE_ANNUAL, PRO_ANNUAL_SAVING } from '../../lib/pricing';
 
 export function AppPage() {
   const [page, setPage] = useState<AppPage>('dashboard');
@@ -269,7 +270,7 @@ export function AppPage() {
                   : 'border-bg-border hover:border-bg-border/80'
               }`}
             >
-              <p className="font-display font-bold text-text-primary">$2.99/mo</p>
+              <p className="font-display font-bold text-text-primary">{PRO_PRICE_MONTHLY}/mo</p>
               <p className="text-xs text-text-muted mt-0.5">Monthly · auto-renews</p>
             </button>
             <button
@@ -282,10 +283,10 @@ export function AppPage() {
             >
               <div className="absolute -top-2.5 left-1/2 -translate-x-1/2">
                 <span className="badge bg-accent-teal/20 text-accent-teal border border-accent-teal/30 text-[10px]">
-                  Save 44%
+                  Save {PRO_ANNUAL_SAVING}
                 </span>
               </div>
-              <p className="font-display font-bold text-text-primary">$19.99/yr</p>
+              <p className="font-display font-bold text-text-primary">{PRO_PRICE_ANNUAL}/yr</p>
               <p className="text-xs text-text-muted mt-0.5">Annual · auto-renews</p>
             </button>
           </div>

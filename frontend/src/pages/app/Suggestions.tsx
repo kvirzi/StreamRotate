@@ -6,6 +6,7 @@ import { Suggestion } from '../../types';
 import { suggestionsApi, tmdbApi } from '../../lib/api';
 import { Button } from '../../components/Button';
 import { Spinner } from '../../components/Spinner';
+import { PRO_PRICE_MONTHLY } from '../../lib/pricing';
 
 interface SuggestionsProps {
   plan: 'free' | 'pro';
@@ -128,7 +129,7 @@ export function Suggestions({ plan, onUpgrade, onAddShow }: SuggestionsProps) {
           </p>
           <Button onClick={onUpgrade} className="w-full gap-2" variant="primary">
             <Sparkles size={16} />
-            Upgrade to Pro — $3/mo
+            Upgrade to Pro — {PRO_PRICE_MONTHLY}/mo
           </Button>
         </div>
       </div>
