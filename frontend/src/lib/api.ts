@@ -71,4 +71,6 @@ export const accountApi = {
   setPreferences: (data: { email_reminders: boolean }) => api.patch('/account/preferences', data),
   sendFeedback: (category: string, message: string) =>
     api.post('/account/feedback', { category, message }),
+  // Cancels any Stripe subscription, then deletes the account and all its data.
+  deleteAccount: () => api.delete<{ success: true; cancelledSubscriptions: number }>('/account'),
 };

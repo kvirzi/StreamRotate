@@ -1,14 +1,17 @@
 import { Router } from 'express';
-import { createClient } from '@supabase/supabase-js';
+import Stripe from 'stripe';
 import { AuthRequest } from '../middleware/auth';
 import { sendFeedback } from '../lib/email';
+import { supabaseAdmin } from '../lib/supabase';
+import { deleteAccount, StripeLike, SupabaseAdminLike } from '../lib/accountDeletion';
 
 const router = Router();
 
-const supabaseAdmin = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+// Same API version as routes/stripe.ts. Null when the key is missing, so a
+// user with a Stripe customer gets a clear error instead of a crash.
+const stripe = process.env.STRIPE_SECRET_KEY
+  ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2025-02-24.acacia' })
+  : null;
 
 // GET /api/account/preferences — current notification preferences.
 router.get('/preferences', async (req: AuthRequest, res) => {
@@ -61,23 +64,27 @@ router.post('/feedback', async (req: AuthRequest, res) => {
   }
 });
 
-router.delete('/', async (req, res) => {
-  try {
-    const userId = (req as any).user?.id;
-    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+// DELETE /api/account — cancel any live Stripe subscription, then delete the
+// auth user (all app data cascades from auth.users).
+router.delete('/', async (req: AuthRequest, res) => {
+  const userId = req.userId;
+  if (!userId) return res.status(401).json({ error: 'Unauthorized' });
 
-    // Delete user data — RLS cascades handle shows/services
-    await supabaseAdmin.from('shows').delete().eq('user_id', userId);
-    await supabaseAdmin.from('services').delete().eq('user_id', userId);
+  const result = await deleteAccount(userId, {
+    supabaseAdmin: supabaseAdmin as unknown as SupabaseAdminLike,
+    stripe: stripe as unknown as StripeLike | null,
+  });
 
-    // Delete the auth user
-    const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
-    if (error) throw error;
-
-    res.json({ success: true });
-  } catch (err: any) {
-    res.status(500).json({ error: err.message || 'Failed to delete account' });
+  if (!result.ok) {
+    console.error(`ACCOUNT_DELETE_FAIL user=${userId} step=${result.step} cancelled=${result.cancelledSubscriptions.join(',') || 'none'} msg=${result.message}`);
+    const error = result.step === 'stripe'
+      ? 'We could not cancel your subscription, so your account was not deleted. Please try again or contact support.'
+      : 'Failed to delete account. Please try again or contact support.';
+    return res.status(result.step === 'stripe' ? 502 : 500).json({ error });
   }
+
+  console.log(`ACCOUNT_DELETED user=${userId} cancelled=${result.cancelledSubscriptions.join(',') || 'none'}`);
+  res.json({ success: true, cancelledSubscriptions: result.cancelledSubscriptions.length });
 });
 
 export default router;
