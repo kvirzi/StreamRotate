@@ -1,0 +1,23 @@
+# Dependencies — installed by `npm ci` on Railway, Vercel and locally.
+node_modules/
+
+# Backend build output (built at deploy time by `npm run build`).
+backend/dist/
+# NOTE: frontend/dist/ is still tracked; untracking it is on the "later" list.
+
+# Environment files: never commit real secrets. Only the *.example templates
+# belong in git.
+.env
+.env.*
+!.env.example
+# NOTE: frontend/.env.local is still tracked (it holds only public client keys,
+# and the Vercel build may read it); untracking it is on the "later" list.
+
+# Supabase CLI local state
+supabase/.branches/
+supabase/.temp/
+
+# OS / editor / logs
+.DS_Store
+*.log
+npm-debug.log*

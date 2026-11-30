@@ -158,7 +158,14 @@ router.post('/cleanup-bots', async (req: Request, res: Response): Promise<void> 
 router.get('/unsubscribe', async (req: Request, res: Response): Promise<void> => {
   const userId = String(req.query.u || '');
   const token = String(req.query.t || '');
-  const ok = userId && token && verifyUnsubscribeToken(userId, token);
+  let ok: boolean;
+  try {
+    ok = Boolean(userId && token && verifyUnsubscribeToken(userId, token));
+  } catch (err) {
+    console.error('Unsubscribe unavailable:', err);
+    res.status(500).send('<p>Unsubscribe is temporarily unavailable. Please try again later or turn off reminders in the app.</p>');
+    return;
+  }
 
   if (!ok) {
     res.status(400).send('<p>Invalid or expired unsubscribe link.</p>');

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Settings as SettingsIcon, CreditCard, User, ExternalLink, Trash2, RotateCcw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { stripeApi } from '../../lib/api';
+import { stripeApi, accountApi } from '../../lib/api';
 import { restorePurchases } from '../../lib/iap';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
@@ -25,25 +25,29 @@ export function SettingsPage({ userEmail, plan, onUpgrade, onPlanChange }: Setti
   const [changingPassword, setChangingPassword] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const navigate = useNavigate();
 
   const handleDeleteAccount = async () => {
     setDeleting(true);
+    setDeleteError('');
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.access_token) {
-        await fetch(`${import.meta.env.VITE_API_URL}/api/account`, {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${session.access_token}` },
-        });
-      }
-      await supabase.auth.signOut();
-      navigate('/');
-    } catch {
-      alert('Failed to delete account. Please contact support.');
-    } finally {
+      // Shared client: same base URL and auth header as every other call.
+      // axios rejects on any non-2xx, so we only reach the sign-out below
+      // once the server confirms the account is gone.
+      await accountApi.deleteAccount();
+    } catch (err) {
+      const message = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      setDeleteError(message || 'Failed to delete account. Please try again or contact support.');
       setDeleting(false);
+      return;
     }
+    setDeleting(false);
+    setDeleteConfirm(false);
+    // The auth user no longer exists, so a server-side sign-out may fail;
+    // clear the local session regardless.
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+    navigate('/');
   };
 
   const handleManageBilling = async () => {
@@ -239,9 +243,13 @@ export function SettingsPage({ userEmail, plan, onUpgrade, onPlanChange }: Setti
         <Button variant="danger" onClick={() => setDeleteConfirm(true)}>Delete My Account</Button>
       </div>
 
-      <Modal open={deleteConfirm} onClose={() => setDeleteConfirm(false)} title="Delete Account" size="sm">
-        <p className="text-text-secondary text-sm mb-2">This will permanently delete your account and all your data including services, shows, and billing history.</p>
+      <Modal open={deleteConfirm} onClose={() => { setDeleteConfirm(false); setDeleteError(''); }} title="Delete Account" size="sm">
+        <p className="text-text-secondary text-sm mb-2">This will permanently delete your account and all your data including services, shows, and billing history. Any web (Stripe) subscription will be cancelled.</p>
+        {Capacitor.isNativePlatform() && (
+          <p className="text-text-secondary text-sm mb-2">Subscriptions bought in the App Store or Google Play are not cancelled automatically. Cancel them in your device's subscription settings.</p>
+        )}
         <p className="text-red-400 text-sm font-medium mb-5">This action cannot be undone.</p>
+        {deleteError && <p role="alert" className="text-red-400 text-sm mb-4">{deleteError}</p>}
         <div className="flex gap-3">
           <Button variant="secondary" onClick={() => setDeleteConfirm(false)} className="flex-1">Cancel</Button>
           <Button variant="danger" onClick={handleDeleteAccount} loading={deleting} className="flex-1">Delete Forever</Button>
