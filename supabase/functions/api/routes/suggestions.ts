@@ -45,7 +45,10 @@ Return ONLY a JSON array with exactly 6 objects, no other text:
     const content = message.content[0];
     if (content.type !== 'text') return c.json({ error: 'Unexpected response from AI' }, 500);
     const jsonMatch = content.text.match(/\[[\s\S]*\]/);
-    if (!jsonMatch) return c.json({ error: 'Could not parse AI response' }, 500);
+    if (!jsonMatch) {
+      console.error(`SUGGESTIONS_PARSE_FAIL stop=${message.stop_reason} text=${JSON.stringify(content.text.slice(0, 300))}`);
+      return c.json({ error: 'Could not parse AI response' }, 500);
+    }
     const suggestions: Suggestion[] = JSON.parse(jsonMatch[0]);
     return c.json(suggestions);
   } catch (err) {
@@ -83,7 +86,10 @@ Return ONLY a JSON object, no other text:
     const content = message.content[0];
     if (content.type !== 'text') return c.json({ error: 'Unexpected response from AI' }, 500);
     const jsonMatch = content.text.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) return c.json({ error: 'Could not parse AI response' }, 500);
+    if (!jsonMatch) {
+      console.error(`SUGGESTIONS_PARSE_FAIL stop=${message.stop_reason} text=${JSON.stringify(content.text.slice(0, 300))}`);
+      return c.json({ error: 'Could not parse AI response' }, 500);
+    }
     const suggestion: Suggestion = JSON.parse(jsonMatch[0]);
     return c.json({ suggestion, index });
   } catch (err) {
