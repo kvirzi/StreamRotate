@@ -15,10 +15,20 @@ export function daysUntilBilling(billingDate: number | null): number | null {
   return Math.ceil((next.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 }
 
+// HMAC key for unsubscribe tokens. No fallback: a default key would be public
+// (this repo is public), letting anyone forge unsubscribe links. Fail loudly.
+function unsubscribeSecret(): string {
+  const secret = process.env.WEBHOOK_SECRET;
+  if (!secret) {
+    throw new Error('WEBHOOK_SECRET is not set; refusing to sign or verify unsubscribe tokens');
+  }
+  return secret;
+}
+
 // Signed unsubscribe token so the one-click link can't be forged.
 export function unsubscribeToken(userId: string): string {
   return crypto
-    .createHmac('sha256', process.env.WEBHOOK_SECRET || 'dev-secret')
+    .createHmac('sha256', unsubscribeSecret())
     .update(userId)
     .digest('hex')
     .slice(0, 32);
@@ -45,6 +55,10 @@ export async function runBillingReminders(targetDays: number[], onlyEmail?: stri
   servicesMatched: number;
   debug?: any;
 }> {
+  // Check before doing any work so a misconfigured run sends nothing rather
+  // than failing halfway through the mailing.
+  unsubscribeSecret();
+
   const { data: services, error } = await supabaseAdmin
     .from('services')
     .select('user_id, name, cost_monthly, billing_date, cancel_url, users!inner(email, email_reminders)')
