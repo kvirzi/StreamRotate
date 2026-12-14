@@ -12,7 +12,7 @@ import { Feedback } from './Feedback';
 import { SettingsPage } from './Settings';
 import { SupportUs } from './SupportUs';
 import { useAuth } from '../../hooks/useAuth';
-import { useServices, useShows } from '../../hooks/useData';
+import { useServices, useShows, useServerPlan } from '../../hooks/useData';
 import { FullPageSpinner } from '../../components/Spinner';
 import { Modal } from '../../components/Modal';
 import { Button } from '../../components/Button';
@@ -29,11 +29,20 @@ export function AppPage() {
   const [upgradePlan, setUpgradePlan] = useState<'monthly' | 'annual'>('monthly');
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [addShowModal, setAddShowModal] = useState<{ title: string; tmdbId?: number } | null>(null);
-  const [plan, setPlan] = useState<'free' | 'pro'>('free');
 
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, loading: authLoading } = useAuth();
+
+  // Pro comes from trusted sources only:
+  // - serverPlan: public.users.plan (written only by the server / Stripe webhook)
+  // - storePro: the App Store / Play purchase on this device (RevenueCat SDK)
+  // - awaitingCheckout: brief optimistic Pro right after Stripe checkout, until
+  //   the webhook has updated the server (polled below)
+  const { plan: serverPlan, refresh: refreshPlan } = useServerPlan(user?.id);
+  const [storePro, setStorePro] = useState(false);
+  const [awaitingCheckout, setAwaitingCheckout] = useState(false);
+  const plan: 'free' | 'pro' = serverPlan === 'pro' || storePro || awaitingCheckout ? 'pro' : 'free';
   const { services, loading: servicesLoading, refresh: refreshServices } = useServices();
   const { shows, loading: showsLoading, refresh: refreshShows } = useShows();
 
@@ -48,22 +57,30 @@ export function AppPage() {
     }
   }, [shows, showsLoading]);
 
+  // Back from Stripe checkout: show Pro right away, then poll the server for up
+  // to ~20s while the webhook lands. If it never does, fall back to the truth.
   useEffect(() => {
-    if (searchParams.get('upgraded') === 'true') {
-      setPlan('pro');
-      setPage('dashboard');
-    }
-  }, [searchParams]);
+    if (searchParams.get('upgraded') !== 'true') return;
+    setPage('dashboard');
+    if (!user) return;
+    setAwaitingCheckout(true);
+    let cancelled = false;
+    let tries = 0;
+    const tick = async () => {
+      const current = await refreshPlan();
+      if (cancelled) return;
+      if (current === 'pro' || ++tries >= 10) { setAwaitingCheckout(false); return; }
+      setTimeout(tick, 2000);
+    };
+    tick();
+    return () => { cancelled = true; };
+  }, [searchParams, user, refreshPlan]);
 
   useEffect(() => {
-    if (user) {
-      const userPlan = (user.app_metadata?.plan || user.user_metadata?.plan || 'free') as 'free' | 'pro';
-      setPlan(userPlan);
-      if (Capacitor.isNativePlatform()) {
-        initIAP(user.id).then(() => {
-          getProStatus().then(isPro => { if (isPro) setPlan('pro'); });
-        });
-      }
+    if (user && Capacitor.isNativePlatform()) {
+      initIAP(user.id).then(() => {
+        getProStatus().then(isPro => { if (isPro) setStorePro(true); });
+      });
     }
   }, [user]);
 
@@ -73,7 +90,7 @@ export function AppPage() {
       if (Capacitor.isNativePlatform()) {
         const result = await purchasePro(upgradePlan, user?.id);
         if (result.status === 'success') {
-          setPlan('pro');
+          setStorePro(true);
           setUpgradeModal(false);
         } else if (result.status === 'error') {
           alert(result.message);
@@ -230,7 +247,7 @@ export function AppPage() {
               userEmail={user.email}
               plan={plan}
               onUpgrade={() => setUpgradeModal(true)}
-              onPlanChange={setPlan}
+              onPlanChange={(p) => { if (p === 'pro') setStorePro(true); }}
             />
           )}
           {page === 'support' && <SupportUs />}
@@ -300,7 +317,11 @@ export function AppPage() {
             Upgrade Now
           </Button>
           <p className="text-xs text-center text-text-muted">
-            Subscription auto-renews. Cancel anytime in iOS Settings.
+            {Capacitor.getPlatform() === 'ios'
+              ? 'Subscription auto-renews. Cancel anytime in iOS Settings.'
+              : Capacitor.getPlatform() === 'android'
+                ? 'Subscription auto-renews. Cancel anytime in Google Play → Subscriptions.'
+                : 'Subscription auto-renews. Cancel anytime in Settings → Manage Billing.'}
           </p>
           <p className="text-xs text-center text-text-muted">
             <a href="https://streamrotate.com/privacy" target="_blank" rel="noopener noreferrer" className="text-accent-teal hover:underline">Privacy Policy</a>

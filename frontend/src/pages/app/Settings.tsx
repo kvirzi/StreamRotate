@@ -53,8 +53,10 @@ export function SettingsPage({ userEmail, plan, onUpgrade, onPlanChange }: Setti
 
   const handleManageBilling = async () => {
     if (Capacitor.isNativePlatform()) {
-      // On iOS, subscriptions are managed in the OS Settings app
-      window.open('https://apps.apple.com/account/subscriptions', '_blank');
+      // Store subscriptions are managed by Apple / Google, not Stripe.
+      window.open(Capacitor.getPlatform() === 'android'
+        ? 'https://play.google.com/store/account/subscriptions'
+        : 'https://apps.apple.com/account/subscriptions', '_blank');
       return;
     }
     setPortalLoading(true);
@@ -173,9 +175,11 @@ export function SettingsPage({ userEmail, plan, onUpgrade, onPlanChange }: Setti
             <h2 className="font-display font-semibold text-text-primary">Billing</h2>
           </div>
           <p className="text-sm text-text-secondary mb-4">
-            {Capacitor.isNativePlatform()
+            {Capacitor.getPlatform() === 'ios'
               ? 'Manage your subscription in iOS Settings → Apple ID → Subscriptions.'
-              : 'Manage your Pro subscription, update payment method, or cancel anytime.'}
+              : Capacitor.getPlatform() === 'android'
+                ? 'Manage your subscription in Google Play → Payments & subscriptions → Subscriptions.'
+                : 'Manage your Pro subscription, update payment method, or cancel anytime.'}
           </p>
           <Button onClick={handleManageBilling} loading={portalLoading} variant="secondary" className="gap-2">
             <ExternalLink size={14} />

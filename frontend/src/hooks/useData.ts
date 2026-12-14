@@ -59,17 +59,22 @@ export function useShows() {
   return { shows, loading, error, refresh, setShows };
 }
 
-export function useUserPlan() {
+// Pro status from public.users.plan. Each user can read their own row (RLS),
+// but only the server (Stripe webhook, service role) can write `plan` since the
+// 2026-11-30 lockdown, so this is trustworthy. user_metadata is NOT: users can
+// edit it themselves with supabase.auth.updateUser().
+export function useServerPlan(userId: string | undefined) {
   const [plan, setPlan] = useState<'free' | 'pro'>('free');
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      const userPlan = (user?.user_metadata?.plan as 'free' | 'pro') || 'free';
-      setPlan(userPlan);
-      setLoading(false);
-    });
-  }, []);
+  const refresh = useCallback(async (): Promise<'free' | 'pro'> => {
+    if (!userId) return 'free';
+    const { data } = await supabase.from('users').select('plan').eq('id', userId).maybeSingle();
+    const next = data?.plan === 'pro' ? 'pro' : 'free';
+    setPlan(next);
+    return next;
+  }, [userId]);
 
-  return { plan, loading };
+  useEffect(() => { refresh(); }, [refresh]);
+
+  return { plan, refresh };
 }
