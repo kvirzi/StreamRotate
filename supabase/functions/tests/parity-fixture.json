@@ -1,0 +1,158 @@
+{
+  "emails": [
+    {
+      "input": {
+        "items": [
+          {
+            "name": "Netflix",
+            "cost_monthly": 15.49,
+            "days": 3,
+            "renewalLabel": "Thu, Dec 3",
+            "cancel_url": "https://www.netflix.com/cancelplan"
+          },
+          {
+            "name": "Max & <Friends>",
+            "cost_monthly": 9.99,
+            "days": 1,
+            "renewalLabel": "Tue, Dec 1",
+            "cancel_url": null
+          }
+        ],
+        "nextUp": {
+          "serviceName": "Hulu",
+          "signupUrl": "https://www.hulu.com/welcome",
+          "shows": [
+            "The Bear",
+            "Shōgun \"S2\""
+          ],
+          "active": false
+        },
+        "unsub": "https://example.test/api/notify/unsubscribe?u=1&t=2"
+      },
+      "output": {
+        "subject": "⏰ 2 subscriptions renewing soon",
+        "html": "\n  <div style=\"background:#f4f4f8;padding:28px 16px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif\">\n    <table role=\"presentation\" width=\"100%\" style=\"max-width:540px;margin:0 auto;border-collapse:separate\">\n      <tr><td style=\"padding:0 4px 18px\">\n        <span style=\"font-size:24px;font-weight:800;letter-spacing:-0.02em\"><span style=\"color:#e8734a\">Stream</span><span style=\"color:#12121a\">Rotate</span></span>\n      </td></tr>\n      <tr><td>\n        <div style=\"color:#3a3a46;font-size:16px;line-height:1.55;margin-bottom:18px\">\n          You have <strong>2 subscriptions</strong> renewing soon.\n          Done watching? Cancel before the date and rotate to something new — you can always come back.\n        </div>\n        <table role=\"presentation\" width=\"100%\" style=\"border-collapse:separate;background:#ffffff;border:1px solid #e7e7ee;border-radius:14px;margin:0 0 12px\">\n      <tr><td style=\"padding:18px 20px\">\n        <div style=\"font-weight:700;font-size:18px;color:#12121a\">Netflix</div>\n        <div style=\"color:#6b6b78;font-size:13px;margin-top:3px\">$15.49/mo · renews in 3 days</div>\n        <div style=\"display:inline-block;margin-top:10px;background:#fdece4;color:#c85a34;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px\">Cancel by Thu, Dec 3</div>\n        <div style=\"margin-top:16px\"><a href=\"https://www.netflix.com/cancelplan\" style=\"display:inline-block;background:#e8734a;color:#ffffff;text-decoration:none;padding:11px 20px;border-radius:10px;font-weight:600;font-size:14px\">Cancel Netflix →</a></div>\n      </td></tr>\n    </table><table role=\"presentation\" width=\"100%\" style=\"border-collapse:separate;background:#ffffff;border:1px solid #e7e7ee;border-radius:14px;margin:0 0 12px\">\n      <tr><td style=\"padding:18px 20px\">\n        <div style=\"font-weight:700;font-size:18px;color:#12121a\">Max &amp; &lt;Friends&gt;</div>\n        <div style=\"color:#6b6b78;font-size:13px;margin-top:3px\">$9.99/mo · renews tomorrow</div>\n        <div style=\"display:inline-block;margin-top:10px;background:#fdece4;color:#c85a34;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px\">Cancel by Tue, Dec 1</div>\n        <div style=\"margin-top:16px\"><span style=\"color:#9aa;font-size:13px\">Add a cancel link in the app</span></div>\n      </td></tr>\n    </table>\n        <div style=\"color:#6b6b78;font-size:13px;padding:4px 4px 0\">Estimated monthly total: <strong style=\"color:#12121a\">$25.48</strong></div>\n        \n      <table role=\"presentation\" width=\"100%\" style=\"border-collapse:separate;background:#161622;border-radius:16px;margin:22px 0\">\n        <tr><td style=\"padding:20px 22px\">\n          <div style=\"color:#8a8aa0;font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase\">Up next in your rotation</div>\n          <div style=\"color:#ffffff;font-size:20px;font-weight:800;margin:6px 0 2px\">Hulu</div>\n          <div style=\"color:#8a8aa0;font-size:13px;margin-bottom:12px\">Reactivate it and dig into these:</div>\n          <div style=\"color:#e9e9f0;font-size:14px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.08)\">▸ The Bear</div><div style=\"color:#e9e9f0;font-size:14px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.08)\">▸ Shōgun &quot;S2&quot;</div>\n          <div style=\"margin-top:16px\"><a href=\"https://www.hulu.com/welcome\" style=\"display:inline-block;background:#3db8a0;color:#04140f;text-decoration:none;padding:11px 20px;border-radius:10px;font-weight:700;font-size:14px\">Reactivate Hulu →</a></div>\n        </td></tr>\n      </table>\n        <div style=\"color:#a0a0ad;font-size:12px;line-height:1.6;margin-top:24px;padding-top:16px;border-top:1px solid #e2e2ea\">\n          You're getting this because you track these services in StreamRotate.<br>\n          Manage reminders in the app, or <a href=\"https://example.test/api/notify/unsubscribe?u=1&amp;t=2\" style=\"color:#a0a0ad;text-decoration:underline\">unsubscribe from renewal emails</a>.\n        </div>\n      </td></tr>\n    </table>\n  </div>"
+      }
+    },
+    {
+      "input": {
+        "items": [
+          {
+            "name": "Netflix",
+            "cost_monthly": 15.49,
+            "days": 3,
+            "renewalLabel": "Thu, Dec 3",
+            "cancel_url": "https://www.netflix.com/cancelplan"
+          }
+        ],
+        "nextUp": null,
+        "unsub": "https://example.test/u"
+      },
+      "output": {
+        "subject": "⏰ Netflix renews in 3 days",
+        "html": "\n  <div style=\"background:#f4f4f8;padding:28px 16px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif\">\n    <table role=\"presentation\" width=\"100%\" style=\"max-width:540px;margin:0 auto;border-collapse:separate\">\n      <tr><td style=\"padding:0 4px 18px\">\n        <span style=\"font-size:24px;font-weight:800;letter-spacing:-0.02em\"><span style=\"color:#e8734a\">Stream</span><span style=\"color:#12121a\">Rotate</span></span>\n      </td></tr>\n      <tr><td>\n        <div style=\"color:#3a3a46;font-size:16px;line-height:1.55;margin-bottom:18px\">\n          Your <strong>Netflix</strong> subscription renews soon.\n          Done watching? Cancel before the date and rotate to something new — you can always come back.\n        </div>\n        <table role=\"presentation\" width=\"100%\" style=\"border-collapse:separate;background:#ffffff;border:1px solid #e7e7ee;border-radius:14px;margin:0 0 12px\">\n      <tr><td style=\"padding:18px 20px\">\n        <div style=\"font-weight:700;font-size:18px;color:#12121a\">Netflix</div>\n        <div style=\"color:#6b6b78;font-size:13px;margin-top:3px\">$15.49/mo · renews in 3 days</div>\n        <div style=\"display:inline-block;margin-top:10px;background:#fdece4;color:#c85a34;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px\">Cancel by Thu, Dec 3</div>\n        <div style=\"margin-top:16px\"><a href=\"https://www.netflix.com/cancelplan\" style=\"display:inline-block;background:#e8734a;color:#ffffff;text-decoration:none;padding:11px 20px;border-radius:10px;font-weight:600;font-size:14px\">Cancel Netflix →</a></div>\n      </td></tr>\n    </table>\n        <div style=\"color:#6b6b78;font-size:13px;padding:4px 4px 0\">Estimated monthly total: <strong style=\"color:#12121a\">$15.49</strong></div>\n        \n        <div style=\"color:#a0a0ad;font-size:12px;line-height:1.6;margin-top:24px;padding-top:16px;border-top:1px solid #e2e2ea\">\n          You're getting this because you track these services in StreamRotate.<br>\n          Manage reminders in the app, or <a href=\"https://example.test/u\" style=\"color:#a0a0ad;text-decoration:underline\">unsubscribe from renewal emails</a>.\n        </div>\n      </td></tr>\n    </table>\n  </div>"
+      }
+    },
+    {
+      "input": {
+        "items": [
+          {
+            "name": "Netflix",
+            "cost_monthly": 15.49,
+            "days": 0,
+            "renewalLabel": "Thu, Dec 3",
+            "cancel_url": "https://www.netflix.com/cancelplan"
+          }
+        ],
+        "nextUp": {
+          "serviceName": "Hulu",
+          "signupUrl": "https://www.hulu.com/welcome",
+          "shows": [
+            "The Bear",
+            "Shōgun \"S2\""
+          ],
+          "active": true
+        },
+        "unsub": "https://example.test/u"
+      },
+      "output": {
+        "subject": "⏰ Netflix renews today",
+        "html": "\n  <div style=\"background:#f4f4f8;padding:28px 16px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif\">\n    <table role=\"presentation\" width=\"100%\" style=\"max-width:540px;margin:0 auto;border-collapse:separate\">\n      <tr><td style=\"padding:0 4px 18px\">\n        <span style=\"font-size:24px;font-weight:800;letter-spacing:-0.02em\"><span style=\"color:#e8734a\">Stream</span><span style=\"color:#12121a\">Rotate</span></span>\n      </td></tr>\n      <tr><td>\n        <div style=\"color:#3a3a46;font-size:16px;line-height:1.55;margin-bottom:18px\">\n          Your <strong>Netflix</strong> subscription renews soon.\n          Done watching? Cancel before the date and rotate to something new — you can always come back.\n        </div>\n        <table role=\"presentation\" width=\"100%\" style=\"border-collapse:separate;background:#ffffff;border:1px solid #e7e7ee;border-radius:14px;margin:0 0 12px\">\n      <tr><td style=\"padding:18px 20px\">\n        <div style=\"font-weight:700;font-size:18px;color:#12121a\">Netflix</div>\n        <div style=\"color:#6b6b78;font-size:13px;margin-top:3px\">$15.49/mo · renews today</div>\n        <div style=\"display:inline-block;margin-top:10px;background:#fdece4;color:#c85a34;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px\">Cancel by Thu, Dec 3</div>\n        <div style=\"margin-top:16px\"><a href=\"https://www.netflix.com/cancelplan\" style=\"display:inline-block;background:#e8734a;color:#ffffff;text-decoration:none;padding:11px 20px;border-radius:10px;font-weight:600;font-size:14px\">Cancel Netflix →</a></div>\n      </td></tr>\n    </table>\n        <div style=\"color:#6b6b78;font-size:13px;padding:4px 4px 0\">Estimated monthly total: <strong style=\"color:#12121a\">$15.49</strong></div>\n        \n      <table role=\"presentation\" width=\"100%\" style=\"border-collapse:separate;background:#161622;border-radius:16px;margin:22px 0\">\n        <tr><td style=\"padding:20px 22px\">\n          <div style=\"color:#8a8aa0;font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase\">Up next in your rotation</div>\n          <div style=\"color:#ffffff;font-size:20px;font-weight:800;margin:6px 0 2px\">Hulu</div>\n          <div style=\"color:#8a8aa0;font-size:13px;margin-bottom:12px\">Already subscribed — dig into these:</div>\n          <div style=\"color:#e9e9f0;font-size:14px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.08)\">▸ The Bear</div><div style=\"color:#e9e9f0;font-size:14px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.08)\">▸ Shōgun &quot;S2&quot;</div>\n          <div style=\"margin-top:16px\"><a href=\"https://www.hulu.com/welcome\" style=\"display:inline-block;background:#3db8a0;color:#04140f;text-decoration:none;padding:11px 20px;border-radius:10px;font-weight:700;font-size:14px\">Jump back into Hulu →</a></div>\n        </td></tr>\n      </table>\n        <div style=\"color:#a0a0ad;font-size:12px;line-height:1.6;margin-top:24px;padding-top:16px;border-top:1px solid #e2e2ea\">\n          You're getting this because you track these services in StreamRotate.<br>\n          Manage reminders in the app, or <a href=\"https://example.test/u\" style=\"color:#a0a0ad;text-decoration:underline\">unsubscribe from renewal emails</a>.\n        </div>\n      </td></tr>\n    </table>\n  </div>"
+      }
+    }
+  ],
+  "tokens": [
+    {
+      "userId": "29e763e9-d691-4b02-a289-676eb13bc20d",
+      "token": "c7c8ecf2e32620e528a241601b55bcb5"
+    },
+    {
+      "userId": "user-2",
+      "token": "501668abc3b903f75f44cb0c97f0f558"
+    }
+  ],
+  "days": [
+    {
+      "billingDate": 1,
+      "today": "2026-11-30T12:00:00Z",
+      "result": 1
+    },
+    {
+      "billingDate": 2,
+      "today": "2026-11-30T12:00:00Z",
+      "result": 2
+    },
+    {
+      "billingDate": 15,
+      "today": "2026-11-30T12:00:00Z",
+      "result": 15
+    },
+    {
+      "billingDate": 28,
+      "today": "2026-11-30T12:00:00Z",
+      "result": 28
+    },
+    {
+      "billingDate": 29,
+      "today": "2026-11-30T12:00:00Z",
+      "result": 29
+    },
+    {
+      "billingDate": 30,
+      "today": "2026-11-30T12:00:00Z",
+      "result": 30
+    },
+    {
+      "billingDate": 31,
+      "today": "2026-11-30T12:00:00Z",
+      "result": 1
+    }
+  ],
+  "catalog": [
+    {
+      "name": "Netflix",
+      "cancel": "https://www.netflix.com/cancelplan",
+      "signup": "https://www.netflix.com/signup"
+    },
+    {
+      "name": "Disney+",
+      "cancel": "https://www.disneyplus.com/account/subscription",
+      "signup": "https://www.disneyplus.com/sign-up"
+    },
+    {
+      "name": "HBO Max",
+      "cancel": "https://www.max.com/account",
+      "signup": "https://www.max.com/subscribe"
+    },
+    {
+      "name": "Apple TV+",
+      "cancel": "https://tv.apple.com/settings/subscription",
+      "signup": "https://tv.apple.com"
+    },
+    {
+      "name": "Unknown Svc",
+      "cancel": null,
+      "signup": null
+    }
+  ]
+}
