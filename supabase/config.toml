@@ -1,0 +1,9 @@
+# Supabase CLI config. Only the settings this repo relies on are listed.
+project_id = "streamrotate"
+
+[functions.api]
+# The api function authenticates in code (Supabase JWT via auth.getUser),
+# exactly like the Express backend did. Public routes (TMDB, waitlist,
+# unsubscribe, webhooks) must work without a JWT, so gateway verification is
+# off.
+verify_jwt = false
