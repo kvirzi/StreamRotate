@@ -284,7 +284,7 @@ export function Shows({ shows, services, onRefresh, plan }: ShowsProps) {
 
     // Figure out which seasons have actually aired (TMDB lists announced future
     // seasons too), so we default to the latest AIRED season, not an empty one.
-    let season = activeSeason[show.id] || show.total_seasons || show.current_season || 1;
+    let season = activeSeason[show.id] || show.current_season || show.total_seasons || 1;
     if (show.tmdb_id && !seasonMeta[show.id]) {
       try {
         const { data } = await tmdbApi.getShow(show.tmdb_id);
@@ -302,13 +302,16 @@ export function Shows({ shows, services, onRefresh, plan }: ShowsProps) {
           },
         }));
         if (!activeSeason[show.id]) {
-          season = airedSeasons;
-          setActiveSeason(prev => ({ ...prev, [show.id]: airedSeasons }));
+          // Open the season being tracked ("Season 1 of 6" opens season 1),
+          // but never an announced season that hasn't aired yet.
+          season = Math.min(show.current_season || airedSeasons, airedSeasons);
+          setActiveSeason(prev => ({ ...prev, [show.id]: season }));
         }
       } catch { /* ignore — fall back to stored season count */ }
     } else if (seasonMeta[show.id] && !activeSeason[show.id]) {
-      season = seasonMeta[show.id].airedSeasons;
-      setActiveSeason(prev => ({ ...prev, [show.id]: seasonMeta[show.id].airedSeasons }));
+      const aired = seasonMeta[show.id].airedSeasons;
+      season = Math.min(show.current_season || aired, aired);
+      setActiveSeason(prev => ({ ...prev, [show.id]: season }));
     }
 
     const existing = episodesMap[show.id];
@@ -430,7 +433,7 @@ export function Shows({ shows, services, onRefresh, plan }: ShowsProps) {
     // Always refresh so UI reflects DB state
     await onRefresh();
     // Refresh local episode state for the current season
-    const season = activeSeason[show.id] || show.total_seasons || show.current_season || 1;
+    const season = activeSeason[show.id] || show.current_season || show.total_seasons || 1;
     await loadEpisodes(show.id, season);
   };
 
@@ -483,7 +486,7 @@ export function Shows({ shows, services, onRefresh, plan }: ShowsProps) {
   const renderShowRow = (show: Show) => (
     <ShowRow key={show.id} show={show}
       expanded={expandedShows.has(show.id)} episodes={episodesMap[show.id] || []}
-      loadingEpisodes={loadingEpisodes.has(show.id)} activeSeason={activeSeason[show.id] || show.total_seasons || show.current_season || 1}
+      loadingEpisodes={loadingEpisodes.has(show.id)} activeSeason={activeSeason[show.id] || show.current_season || show.total_seasons || 1}
       plan={plan} onToggleExpand={() => toggleExpand(show)} onEdit={() => openEdit(show)}
       onDelete={() => setDeleteConfirm(show.id)} onToggleEpisode={(ep) => toggleEpisode(show, ep)}
       onSeasonChange={(s) => handleSeasonChange(show, s)} onLoadTmdb={(s) => loadTmdbEpisodes(show, s)}
