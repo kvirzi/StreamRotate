@@ -8,6 +8,7 @@ import { waitlistApi } from '../lib/api';
 import { Logo } from '../components/Logo';
 import { Button } from '../components/Button';
 import { supabase } from '../lib/supabase';
+import { PRO_PRICE_MONTHLY, PRO_PRICE_ANNUAL, PRO_ANNUAL_SAVING } from '../lib/pricing';
 
 export function Landing() {
   const navigate = useNavigate();
@@ -345,9 +346,9 @@ export function Landing() {
               <div className="mb-4">
                 <h3 className="font-display font-bold text-xl text-text-primary">Pro</h3>
                 <p className="text-4xl font-display font-bold text-text-primary mt-1">
-                  $3<span className="text-lg text-text-muted font-normal">/mo</span>
+                  {PRO_PRICE_MONTHLY}<span className="text-lg text-text-muted font-normal">/mo</span>
                 </p>
-                <p className="text-sm text-text-muted mt-1">or $20/yr (save 44%)</p>
+                <p className="text-sm text-text-muted mt-1">or {PRO_PRICE_ANNUAL}/yr (save {PRO_ANNUAL_SAVING})</p>
               </div>
               <div className="space-y-2.5 mb-6">
                 {PRO_FEATURES.map(f => (

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Logo } from '../components/Logo';
+import { PRO_PRICE_MONTHLY, PRO_PRICE_ANNUAL } from '../lib/pricing';
 
 export function Terms() {
   return (
@@ -23,8 +24,8 @@ export function Terms() {
           <h2 className="font-display font-semibold text-lg text-text-primary">2. Pro Subscription</h2>
           <p>StreamRotate offers auto-renewable subscriptions:</p>
           <ul className="list-disc list-inside space-y-1 ml-2">
-            <li><strong>Pro Monthly</strong> — $2.99 per month</li>
-            <li><strong>Pro Annual</strong> — $19.99 per year</li>
+            <li><strong>Pro Monthly</strong> — {PRO_PRICE_MONTHLY} per month</li>
+            <li><strong>Pro Annual</strong> — {PRO_PRICE_ANNUAL} per year</li>
           </ul>
           <p>Payment is charged to your Apple ID account at confirmation of purchase. Subscriptions automatically renew unless cancelled at least 24 hours before the end of the current period. You can manage and cancel subscriptions in your App Store account settings.</p>
         </section>

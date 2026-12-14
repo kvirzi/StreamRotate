@@ -8,6 +8,7 @@ import { Input } from '../../components/Input';
 import { Modal } from '../../components/Modal';
 import { useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
+import { PRO_PRICE_MONTHLY, PRO_PRICE_ANNUAL } from '../../lib/pricing';
 
 interface SettingsPageProps {
   userEmail?: string;
@@ -208,7 +209,7 @@ export function SettingsPage({ userEmail, plan, onUpgrade, onPlanChange }: Setti
             Unlock unlimited services, AI suggestions, episode tracking, trailer previews, and more.
           </p>
           <Button onClick={onUpgrade} className="gap-2">
-            Upgrade — $3/mo or $20/yr
+            Upgrade — {PRO_PRICE_MONTHLY}/mo or {PRO_PRICE_ANNUAL}/yr
           </Button>
         </div>
       )}
