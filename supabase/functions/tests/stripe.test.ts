@@ -24,10 +24,14 @@ async function signed(payload: unknown) {
   return { body, headers: { 'stripe-signature': header, 'Content-Type': 'application/json' } };
 }
 
-// Stateful fake: remembers claimed event ids so a second insert is a 23505.
-function webhookDeps(opts: { failUsersUpdate?: boolean } = {}) {
+// Stateful fakes: claimed event ids (a second insert is a 23505), the user's
+// plan in the database (honours the .neq('plan', x) conditional update), and
+// the customer's current subscriptions in Stripe.
+function webhookDeps(opts: { failUsersUpdate?: boolean; plan?: string } = {}) {
   const claimed = new Set<string>();
   const sent: any[] = [];
+  const db = { plan: opts.plan ?? 'free' };
+  const stripeSubs: { id: string; status: string; items: any }[] = [];
   const fetchFake = (async (_u: string, init?: RequestInit) => { sent.push(JSON.parse(String(init?.body))); return new Response('{}'); }) as unknown as typeof fetch;
   const m = makeDeps({
     env: { STRIPE_WEBHOOK_SECRET: WHSEC, OWNER_EMAIL: 'owner@example.com', RESEND_API_KEY: 're' },
@@ -44,11 +48,25 @@ function webhookDeps(opts: { failUsersUpdate?: boolean } = {}) {
         return {};
       }
       if (q.table === 'users' && opts.failUsersUpdate) return { error: { message: 'db down' } };
+      if (q.table === 'users' && q.ops[0][0] === 'update') {
+        const next = (q.ops[0][1][0] as any).plan;
+        if (db.plan === next) return { data: [] };
+        db.plan = next;
+        return { data: [{ id: 'user-1' }] };
+      }
       return {};
     },
   });
-  (m.deps as any).stripe = { webhooks: real.webhooks, customers: { retrieve: async () => ({ email: 'payer@example.com' }) } };
-  return { ...m, claimed, sent };
+  (m.deps as any).stripe = {
+    webhooks: real.webhooks,
+    customers: { retrieve: async () => ({ email: 'payer@example.com' }) },
+    subscriptions: { list: async () => ({ data: stripeSubs, has_more: false }) },
+  };
+  const setStripe = (status: string | null) => {
+    stripeSubs.length = 0;
+    if (status) stripeSubs.push({ id: 'sub_1', status, items: subEvent('x', 'x', status).data.object.items });
+  };
+  return { ...m, claimed, sent, db, setStripe };
 }
 
 const planUpdates = (log: Query[]) => log.filter((q) => q.table === 'users' && q.ops[0][0] === 'update').map((q) => [q.ops[0][1][0], q.ops[1][1]]);
@@ -70,10 +88,12 @@ Deno.test('webhook: rejects missing or bad signatures with 400 and touches nothi
 
 Deno.test('webhook: subscription.created active -> pro + one owner email with real price', async () => {
   const m = webhookDeps();
+  m.setStripe('active');
   const { body, headers } = await signed(subEvent('evt_c', 'customer.subscription.created', 'active'));
   const r = await createApp(m.deps).request(`${BASE}/webhook`, { method: 'POST', headers, body });
   assertEquals(await r.json(), { received: true });
   assertEquals(planUpdates(m.log), [[{ plan: 'pro' }, ['stripe_customer_id', 'cus_1']]]);
+  assertEquals(m.db.plan, 'pro');
   assertEquals(m.sent.length, 1);
   assertEquals(m.sent[0].to, 'owner@example.com');
   assertMatch(m.sent[0].html, /payer@example\.com.*Monthly Pro.*\$2\.99\/month/s);
@@ -81,6 +101,7 @@ Deno.test('webhook: subscription.created active -> pro + one owner email with re
 
 Deno.test('webhook: the same event delivered twice is processed once (idempotency)', async () => {
   const m = webhookDeps();
+  m.setStripe('active');
   const app = createApp(m.deps);
   const ev = await signed(subEvent('evt_dup', 'customer.subscription.created', 'active'));
   const first = await app.request(`${BASE}/webhook`, { method: 'POST', headers: ev.headers, body: ev.body });
@@ -91,19 +112,36 @@ Deno.test('webhook: the same event delivered twice is processed once (idempotenc
   assertEquals(m.sent.length, 1); // no second payment email
 });
 
-Deno.test('webhook: updated past_due -> free, deleted -> free, updated active -> pro (no email)', async () => {
-  const m = webhookDeps();
+Deno.test('webhook: plan follows the CURRENT Stripe state, whatever the event says', async () => {
+  const m = webhookDeps({ plan: 'pro' });
   const app = createApp(m.deps);
-  for (const [id, type, status] of [
-    ['evt_u1', 'customer.subscription.updated', 'past_due'],
-    ['evt_u2', 'customer.subscription.updated', 'active'],
-    ['evt_d', 'customer.subscription.deleted', 'canceled'],
-  ]) {
+  const send = async (id: string, type: string, payloadStatus: string, stripeNow: string | null) => {
+    m.setStripe(stripeNow);
+    const { body, headers } = await signed(subEvent(id, type, payloadStatus));
+    assertEquals((await app.request(`${BASE}/webhook`, { method: 'POST', headers, body })).status, 200);
+    return m.db.plan;
+  };
+  assertEquals(await send('e1', 'customer.subscription.updated', 'past_due', 'past_due'), 'free');
+  assertEquals(await send('e2', 'customer.subscription.updated', 'active', 'active'), 'pro');
+  assertEquals(await send('e3', 'customer.subscription.deleted', 'canceled', 'canceled'), 'free');
+  assertEquals(await send('e4', 'customer.subscription.deleted', 'canceled', null), 'free');
+  // reactivation after a cancel is a new payment -> one email
+  assertEquals(m.sent.length, 1);
+});
+
+Deno.test('webhook: out-of-order delivery (staging repro) still ends on pro, one email', async () => {
+  // What Stripe really did on 2026-12-14: `updated` (active) arrived before
+  // `created` (incomplete). Stripe's current state is active throughout.
+  const m = webhookDeps();
+  m.setStripe('active');
+  const app = createApp(m.deps);
+  for (const [id, type, status] of [['evt_u', 'customer.subscription.updated', 'active'], ['evt_c', 'customer.subscription.created', 'incomplete']]) {
     const { body, headers } = await signed(subEvent(id, type, status));
     assertEquals((await app.request(`${BASE}/webhook`, { method: 'POST', headers, body })).status, 200);
   }
-  assertEquals(planUpdates(m.log).map((u) => (u[0] as any).plan), ['free', 'pro', 'free']);
-  assertEquals(m.sent.length, 0);
+  assertEquals(m.db.plan, 'pro'); // the Express logic would have ended on 'free'
+  assertEquals(m.sent.length, 1);
+  assertMatch(m.sent[0].html, /Monthly Pro.*\$2\.99\/month/s);
 });
 
 Deno.test('webhook: unhandled event types are acknowledged and recorded', async () => {

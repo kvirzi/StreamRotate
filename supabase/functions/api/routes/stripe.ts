@@ -8,8 +8,11 @@
 //   before processing. A repeated delivery returns 200 {duplicate:true} and
 //   changes nothing (no second plan update, no second payment email). If
 //   processing fails, the record is removed so Stripe's retry runs it again.
-// - The owner's payment email shows the real plan/amount from Stripe's price
-//   (PR #2 behavior) instead of hardcoded strings.
+// - Order-safe: the plan comes from the customer's current subscriptions in
+//   Stripe, not the (possibly stale) status inside the event. Fixes a race in
+//   the Express version that could leave a paying user on 'free'.
+// - The owner's payment email is sent once, when the plan flips to 'pro',
+//   with the real plan/amount from Stripe's price (PR #2 behavior).
 import { Hono } from 'hono';
 import Stripe from 'stripe';
 import type { AppEnv } from '../lib/types.ts';
@@ -103,29 +106,34 @@ router.post('/webhook', async (c) => {
   try {
     switch (event.type) {
       case 'customer.subscription.created':
-      case 'customer.subscription.updated': {
-        const subscription = event.data.object as Stripe.Subscription;
-        const customerId = subscription.customer as string;
-        const isActive = subscription.status === 'active' || subscription.status === 'trialing';
-        const { error } = await supabaseAdmin.from('users')
-          .update({ plan: isActive ? 'pro' : 'free' }).eq('stripe_customer_id', customerId);
-        if (error) throw error;
+      case 'customer.subscription.updated':
+      case 'customer.subscription.deleted': {
+        // Stripe does not deliver events in order (staging test, 2026-12-14:
+        // `updated` (active) arrived 2.7s before `created` (incomplete), and
+        // trusting the payload left a paying user on 'free' -- a bug the
+        // Express version has too). So ignore the status in the event and
+        // ask Stripe for the customer's CURRENT subscriptions: Pro if any is
+        // active or trialing. Any arrival order converges to the truth.
+        const customerId = (event.data.object as Stripe.Subscription).customer as string;
+        const subs = await stripe!.subscriptions.list({ customer: customerId, status: 'all', limit: 100 });
+        const live = subs.data.find((s) => s.status === 'active' || s.status === 'trialing');
+        const plan = live ? 'pro' : 'free';
 
-        if (event.type === 'customer.subscription.created' && isActive) {
+        // Conditional update: only the event that actually flips the plan
+        // gets a row back, so the owner's payment email is sent exactly once.
+        const { data: flipped, error } = await supabaseAdmin.from('users')
+          .update({ plan }).eq('stripe_customer_id', customerId).neq('plan', plan).select('id');
+        if (error) throw error;
+        console.log(`STRIPE_PLAN customer=${customerId} plan=${plan} changed=${(flipped || []).length > 0}`);
+
+        if (plan === 'pro' && (flipped || []).length > 0) {
           try {
             const customer = await stripe!.customers.retrieve(customerId) as Stripe.Customer;
-            const item = subscription.items.data[0];
+            const item = live!.items.data[0];
             await notifyNewPayment(env, c.var.deps.fetch, customer.email || 'unknown',
               planLabel(item?.price), formatStripePrice(item?.price, item?.quantity ?? 1));
           } catch { /* best-effort, as before */ }
         }
-        break;
-      }
-      case 'customer.subscription.deleted': {
-        const subscription = event.data.object as Stripe.Subscription;
-        const { error } = await supabaseAdmin.from('users')
-          .update({ plan: 'free' }).eq('stripe_customer_id', subscription.customer as string);
-        if (error) throw error;
         break;
       }
     }
