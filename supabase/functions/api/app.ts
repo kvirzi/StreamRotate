@@ -1,6 +1,6 @@
 // The StreamRotate API as one Hono app. Mirrors backend/src/index.ts route by
 // route: TMDB, suggestions, services, shows/episodes, account, waitlist,
-// notify (emails, cron jobs). Stripe arrives in phase 3.
+// notify (emails, cron jobs), Stripe (checkout, portal, webhook).
 import { Hono } from 'hono';
 import type { AppEnv } from './lib/types.ts';
 import type { Deps } from './lib/deps.ts';
@@ -14,6 +14,7 @@ import shows from './routes/shows.ts';
 import account from './routes/account.ts';
 import waitlist from './routes/waitlist.ts';
 import notify from './routes/notify.ts';
+import stripe from './routes/stripe.ts';
 
 export function createApp(deps: Deps) {
   // Requests arrive as /api/... because the function is named "api"
@@ -36,6 +37,8 @@ export function createApp(deps: Deps) {
   app.use('/suggestions', requireAuth);
   app.use('/account/*', requireAuth);
   app.use('/account', requireAuth);
+  app.use('/stripe/checkout', requireAuth);
+  app.use('/stripe/portal', requireAuth);
 
   app.route('/services', services);
   app.route('/shows', shows);
@@ -44,6 +47,7 @@ export function createApp(deps: Deps) {
   app.route('/waitlist', waitlist);
   app.route('/account', account);
   app.route('/notify', notify); // own shared-secret check per route
+  app.route('/stripe', stripe); // webhook: Stripe signature instead of user auth
 
   app.notFound((c) => c.json({ error: 'Not found' }, 404));
   app.onError((err, c) => {
