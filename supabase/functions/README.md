@@ -12,7 +12,7 @@ VITE_API_URL=https://<project-ref>.supabase.co/functions/v1
 |---|---|---|
 | 1 | `/api/tmdb/*`, `/api/suggestions*`, `/api/services*`, `/api/shows*` (incl. episodes), `/api/account*`, `/api/waitlist`, `/api/health` | done |
 | 2 | `/api/notify/*` (signup webhook, reminders, refresh, unsubscribe, bot cleanup) + pg_cron + signup trigger | done |
-| 3 | `/api/stripe/*` (checkout, portal, webhook) | later |
+| 3 | `/api/stripe/*` (checkout, portal, webhook with signature check + idempotency) | done |
 
 Differences from Express (intentional, minor):
 - Health check is `/api/health` (everything in this function lives under `/api`).
@@ -47,7 +47,9 @@ automatically. Set the rest under **Project → Edge Functions → Secrets**:
 |---|---|---|
 | `TMDB_API_KEY` | TMDB proxy, episode sync | same TMDB read-access token as Railway |
 | `ANTHROPIC_API_KEY` | suggestions | same key as Railway (or a separate low-limit key) |
-| `STRIPE_SECRET_KEY` | account deletion (cancels subscriptions) | a Stripe **test-mode** key (`sk_test_…`) |
+| `STRIPE_SECRET_KEY` | checkout, portal, account deletion | a Stripe **test-mode** key (`sk_test_…`) |
+| `STRIPE_WEBHOOK_SECRET` | webhook signature check | the test-mode endpoint's `whsec_…` |
+| `STRIPE_PRO_MONTHLY_PRICE_ID` / `STRIPE_PRO_ANNUAL_PRICE_ID` | checkout | test-mode price ids |
 | `RESEND_API_KEY` | feedback email | optional on staging |
 | `EMAIL_DRY_RUN` | log emails instead of sending | `true` on staging |
 | `OWNER_EMAIL` | where feedback/signup/payment notices go | your address |
